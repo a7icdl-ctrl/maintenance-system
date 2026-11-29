@@ -4127,6 +4127,104 @@ body.dark-mode .rh-tab,.dark-mode .rh-tab{background:#111827;border-color:#1f293
                 }
 
                 /* ==========================================================
+                   KEYBOARD ACCESSIBILITY & FOCUS VISIBILITY FOR TOOLBAR
+                   مؤشرات تركيز عالية التباين وتنقل كامل وسلس عبر لوحة المفاتيح
+                   ========================================================== */
+                .cc-header-controls {
+                    scroll-behavior: smooth;
+                }
+
+                .cc-header-controls > * {
+                    scroll-margin: 0 12px;
+                }
+
+                /* مؤشر التركيز العام لجميع أزرار وأدوات شريط التحكم */
+                .cc-header-controls .cc-btn:focus-visible,
+                .cc-header-controls .cc-interval-select:focus-visible,
+                .cc-header-controls #ccPingBadge:focus-visible {
+                    outline: 2.5px solid #4f46e5 !important;
+                    outline-offset: 2.5px !important;
+                    box-shadow: 0 0 0 5px rgba(79, 70, 229, 0.3) !important;
+                    z-index: 25 !important;
+                    position: relative;
+                    transition: box-shadow 0.18s ease, outline 0.18s ease, transform 0.18s ease;
+                }
+
+                /* تركيز مميز لزر طلب الصيانة الجديد البرغندي */
+                .cc-header-controls .cc-btn-burgundy:focus-visible {
+                    outline: 2.5px solid #e11d48 !important;
+                    outline-offset: 2.5px !important;
+                    box-shadow: 0 0 0 5px rgba(225, 29, 72, 0.42), 0 6px 20px rgba(186, 24, 69, 0.4) !important;
+                    transform: translateY(-1px);
+                }
+
+                /* تركيز زر التحديث الفوري */
+                .cc-header-controls .cc-btn-secondary:focus-visible {
+                    outline: 2.5px solid #0284c7 !important;
+                    outline-offset: 2.5px !important;
+                    box-shadow: 0 0 0 5px rgba(2, 132, 199, 0.35) !important;
+                    transform: translateY(-1px);
+                }
+
+                /* تركيز شارة فحص الاتصال التفاعلية (Ping Badge) */
+                .cc-header-controls #ccPingBadge {
+                    cursor: pointer;
+                    user-select: none;
+                    transition: all 0.2s ease;
+                }
+                .cc-header-controls #ccPingBadge:hover {
+                    background: rgba(245, 158, 11, 0.12);
+                    border-color: rgba(245, 158, 11, 0.4);
+                    transform: translateY(-1px);
+                }
+                .cc-header-controls #ccPingBadge:focus-visible {
+                    outline: 2.5px solid #f59e0b !important;
+                    outline-offset: 2.5px !important;
+                    box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.38) !important;
+                    transform: translateY(-1px);
+                }
+
+                /* تركيز الأزرار الشفافة / الأيقونات */
+                .cc-header-controls .cc-btn-ghost:focus-visible {
+                    background: rgba(79, 70, 229, 0.1) !important;
+                    outline: 2.5px solid #6366f1 !important;
+                    outline-offset: 2px !important;
+                    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.3) !important;
+                }
+
+                /* مؤشرات التركيز في الوضع الداكن (Dark Mode) بتباين ولمعان فائق */
+                html[data-theme="dark"] .cc-header-controls .cc-btn:focus-visible,
+                html[data-theme="dark"] .cc-header-controls .cc-interval-select:focus-visible {
+                    outline: 2.5px solid #818cf8 !important;
+                    outline-offset: 2.5px !important;
+                    box-shadow: 0 0 0 5px rgba(129, 140, 248, 0.45) !important;
+                }
+
+                html[data-theme="dark"] .cc-header-controls .cc-btn-burgundy:focus-visible {
+                    outline: 2.5px solid #fb7185 !important;
+                    outline-offset: 2.5px !important;
+                    box-shadow: 0 0 0 5px rgba(251, 113, 133, 0.5) !important;
+                }
+
+                html[data-theme="dark"] .cc-header-controls .cc-btn-secondary:focus-visible {
+                    outline: 2.5px solid #38bdf8 !important;
+                    outline-offset: 2.5px !important;
+                    box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.45) !important;
+                }
+
+                html[data-theme="dark"] .cc-header-controls #ccPingBadge:focus-visible {
+                    outline: 2.5px solid #fbbf24 !important;
+                    outline-offset: 2.5px !important;
+                    box-shadow: 0 0 0 5px rgba(251, 191, 36, 0.45) !important;
+                }
+
+                html[data-theme="dark"] .cc-header-controls .cc-btn-ghost:focus-visible {
+                    background: rgba(129, 140, 248, 0.16) !important;
+                    outline: 2.5px solid #a5b4fc !important;
+                    box-shadow: 0 0 0 4px rgba(165, 180, 252, 0.4) !important;
+                }
+
+                /* ==========================================================
                    RESPONSIVE & MOBILE DESIGN FOR STICKY HEADER & HUD BAR
                    تنسيق متجاوب ذكي للشريط الثابت على الشاشات المتوسطة والصغيرة
                    يحفظ سهولة وصول كافة أزرار التحكم ويمنع حجب محتوى اللوحة نهائياً
@@ -5088,18 +5186,18 @@ html[data-theme="dark"] .cc-header-panel.cc-header-stuck {
                             </div>
                         </div>
 
-                        <div class="cc-header-controls">
+                        <div class="cc-header-controls" role="toolbar" aria-label="شريط أدوات مركز العمليات والتحكم اللحظي">
                             <!-- Ping / Status -->
-                            <div class="cc-refresh-timer-badge" id="ccPingBadge" title="زمن استجابة السيرفر">
+                            <div class="cc-refresh-timer-badge" id="ccPingBadge" role="button" tabindex="0" title="زمن استجابة السيرفر (اضغط أو انقر للتحديث)" aria-label="زمن استجابة السيرفر، اضغط لإعادة الفحص" onclick="updateCommandCenter(true)">
                                 <i class="fas fa-bolt" style="color:#f59e0b;"></i>
                                 <span id="ccPingValue">-- ms</span>
                             </div>
 
                             <!-- Auto-refresh countdown & selector -->
-                            <div class="cc-refresh-timer-badge">
+                            <div class="cc-refresh-timer-badge" title="مؤقت وفترة التحديث التلقائي">
                                 <i class="fas fa-arrows-rotate" id="ccRefreshSpinIcon"></i>
                                 <span id="ccCountdownText">التحديث: <b id="ccCountdownNum">30</b>ث</span>
-                                <select class="cc-interval-select" id="ccIntervalSelect" onchange="setCCInterval(this.value)">
+                                <select class="cc-interval-select" id="ccIntervalSelect" aria-label="تحديد فترة التحديث التلقائي" onchange="setCCInterval(this.value)">
                                     <option value="15">15 ثانية (فوري)</option>
                                     <option value="30" selected>30 ثانية</option>
                                     <option value="60">1 دقيقة</option>
@@ -5112,7 +5210,7 @@ html[data-theme="dark"] .cc-header-panel.cc-header-stuck {
                             <div class="cc-refresh-timer-badge" title="تبديل لوحة ألوان الرسوم والمؤشرات">
                                 <i class="fas fa-palette" style="color:#8b5cf6;"></i>
                                 <span style="font-weight:700;">النمط:</span>
-                                <select class="cc-interval-select" id="ccPaletteSelect" onchange="ccChangePalette(this.value)">
+                                <select class="cc-interval-select" id="ccPaletteSelect" aria-label="تحديد نمط ألوان الرسوم والمؤشرات" onchange="ccChangePalette(this.value)">
                                     <option value="cyber_executive">النيون التنفيذي</option>
                                     <option value="ocean_emerald">المحيط والزمرد</option>
                                     <option value="sunset_royal">الغروب الملكي</option>
@@ -5122,24 +5220,24 @@ html[data-theme="dark"] .cc-header-panel.cc-header-stuck {
                             </div>
 
                             <!-- Buttons -->
-                            <button class="cc-btn cc-btn-secondary" onclick="updateCommandCenter(true)" title="تحديث البيانات الآن">
+                            <button class="cc-btn cc-btn-secondary" id="ccManualRefreshBtn" onclick="updateCommandCenter(true)" title="تحديث البيانات الآن" aria-label="تحديث بيانات لوحة العمليات فوراً">
                                 <i class="fas fa-rotate" id="ccManualRefreshIcon"></i>
                                 <span>تحديث فوري</span>
                             </button>
 
-                            <button class="cc-btn cc-btn-ghost" id="ccSoundToggleBtn" onclick="toggleCCSound()" title="صوت التنبيهات">
+                            <button class="cc-btn cc-btn-ghost" id="ccSoundToggleBtn" onclick="toggleCCSound()" title="صوت التنبيهات" aria-label="تشغيل أو كتم صوت التنبيهات" aria-pressed="true">
                                 <i class="fas fa-volume-high" id="ccSoundIcon"></i>
                             </button>
 
-                            <button class="cc-btn cc-btn-ghost" onclick="toggleCCFullscreen()" title="ملء الشاشة">
+                            <button class="cc-btn cc-btn-ghost" id="ccFullscreenBtn" onclick="toggleCCFullscreen()" title="ملء الشاشة" aria-label="تبديل وضع ملء الشاشة">
                                 <i class="fas fa-expand"></i>
                             </button>
 
-                            <button class="cc-btn cc-btn-ghost" onclick="window.print()" title="طباعة لوحة العمليات">
+                            <button class="cc-btn cc-btn-ghost" id="ccPrintBtn" onclick="window.print()" title="طباعة لوحة العمليات" aria-label="طباعة لوحة العمليات">
                                 <i class="fas fa-print"></i>
                             </button>
 
-                            <button class="cc-btn cc-btn-burgundy" onclick="openRequestModal()" title="إضافة طلب صيانة جديد">
+                            <button class="cc-btn cc-btn-burgundy" id="ccNewRequestBtn" onclick="openRequestModal()" title="إضافة طلب صيانة جديد" aria-label="إضافة طلب صيانة جديد في النظام">
                                 <i class="fas fa-plus"></i>
                                 <span>طلب صيانة جديد</span>
                             </button>
@@ -7162,6 +7260,89 @@ html[data-theme="dark"] .cc-header-panel.cc-header-stuck {
                             h.classList.remove('cc-header-stuck');
                         }
                     }, { passive: true });
+
+                    // ==========================================================
+                    // KEYBOARD NAVIGATION & AUTO-SCROLL FOR TOOLBAR (A11Y)
+                    // تنقل كامل وموثوق عبر لوحة المفاتيح مع التمرير التلقائي للعنصر النشط
+                    // ==========================================================
+                    (function initCCToolbarKeyboard() {
+                        const toolbar = document.querySelector('.cc-header-controls');
+                        if (!toolbar) return;
+
+                        // ضمان تمرير العنصر النشط ليظهر كاملاً داخل الشريط عند التركيز (Focus)
+                        toolbar.addEventListener('focusin', function(e) {
+                            const item = e.target.closest('.cc-btn, .cc-interval-select, #ccPingBadge');
+                            if (!item) return;
+
+                            // فحص ظهور العنصر داخل مساحة الشريط القابل للتمرير
+                            const tbRect = toolbar.getBoundingClientRect();
+                            const itemRect = item.getBoundingClientRect();
+
+                            // إذا كان العنصر مقتطعاً من اليمين أو اليسار، مرره بسلاسة
+                            if (itemRect.left < tbRect.left + 8 || itemRect.right > tbRect.right - 8) {
+                                item.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+                            }
+                        });
+
+                        // دعم التنقل بمفاتيح الأسهم (Arrow Keys) والبداية والنهاية (Home / End)
+                        toolbar.addEventListener('keydown', function(e) {
+                            const isNavKey = e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End';
+                            const isActionKey = e.key === 'Enter' || e.key === ' ';
+
+                            if (!isNavKey && !isActionKey) return;
+
+                            const currentEl = e.target.closest('.cc-btn, .cc-interval-select, #ccPingBadge');
+                            if (!currentEl) return;
+
+                            // تشغيل الفحص اليدوي للبينغ عند الضغط على Enter أو Space في شارة السيرفر
+                            if (currentEl.id === 'ccPingBadge' && isActionKey) {
+                                e.preventDefault();
+                                updateCommandCenter(true);
+                                return;
+                            }
+
+                            // عند التواجد داخل قائمة منسدلة <select>، لا نمنع الأسهم العلوية والسفلية
+                            if (e.target.tagName === 'SELECT' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+                                return;
+                            }
+
+                            if (!isNavKey) return;
+
+                            // جلب كافة العناصر القابلة للتفاعل والتركيز داخل شريط الأدوات
+                            const items = Array.from(toolbar.querySelectorAll('.cc-btn, .cc-interval-select, #ccPingBadge'))
+                                .filter(el => !el.disabled && el.offsetParent !== null);
+                            if (!items.length) return;
+
+                            // ترتيب العناصر حسب موقعها المرئي الفعلي من اليمين إلى اليسار (RTL)
+                            // لضمان التوافق التام سواء في الشاشات الكبيرة أو الصغيرة ذات الترتيب المتجاوب (flex order)
+                            items.sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right);
+
+                            const currentIndex = items.indexOf(currentEl);
+                            if (currentIndex === -1) return;
+
+                            let nextIndex = currentIndex;
+                            if (e.key === 'ArrowLeft') {
+                                // السهم الأيسر ينقل التركيز إلى العنصر التالي جهة اليسار (الاتجاه الطبيعي للغة العربية)
+                                nextIndex = (currentIndex + 1) % items.length;
+                            } else if (e.key === 'ArrowRight') {
+                                // السهم الأيمن ينقل التركيز إلى العنصر السابق جهة اليمين
+                                nextIndex = (currentIndex - 1 + items.length) % items.length;
+                            } else if (e.key === 'Home') {
+                                // مفتاح Home ينقل إلى أول عنصر مرئي في أقصى اليمين
+                                nextIndex = 0;
+                            } else if (e.key === 'End') {
+                                // مفتاح End ينقل إلى آخر عنصر مرئي في أقصى اليسار
+                                nextIndex = items.length - 1;
+                            }
+
+                            if (nextIndex !== currentIndex) {
+                                e.preventDefault();
+                                const nextEl = items[nextIndex];
+                                nextEl.focus();
+                                nextEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+                            }
+                        });
+                    })();
                 } catch(e) {}
                 </script>
             </div>
