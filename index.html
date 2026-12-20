@@ -49793,6 +49793,7 @@ html[data-nvx-custom-colors="true"] .nvx-gauge h5 { color:color-mix(in oklab,var
       '<button class="btn btn-secondary btn-sm" id="cmapExport" title="تنزيل ملخص الأقسام كملف Excel (CSV)"><i class="fas fa-file-csv"></i> تصدير</button>'+
       '<button class="btn btn-secondary btn-sm" id="cmapPrint" title="طباعة تقرير الخريطة"><i class="fas fa-print"></i> تقرير</button>'+
       '<button class="btn btn-secondary btn-sm" id="cmapPrintMap" title="طباعة الخريطة مع الدبابيس وأسماء الأقسام على صفحة أفقية واحدة"><i class="fas fa-map"></i> طباعة الخريطة</button>'+
+      '<button class="btn btn-secondary btn-sm" id="cmapPdfMap" title="تصدير الخريطة مع الدبابيس وأسماء الأقسام كملف PDF أفقي بصفحة واحدة"><i class="fas fa-file-pdf"></i> PDF</button>'+
       '<button class="btn btn-secondary btn-sm" id="cmapFull"><i class="fas fa-up-right-and-down-left-from-center"></i> ملء الشاشة</button>'+
     '</div></div>'+
     '<div class="cmap-wrap">'+
@@ -49851,7 +49852,8 @@ html[data-nvx-custom-colors="true"] .nvx-gauge h5 { color:color-mix(in oklab,var
     $('cmapFit').onclick=fitAll;
     $('cmapExport').onclick=exportCSV;
     $('cmapPrint').onclick=printReport;
-    $('cmapPrintMap').onclick=printMap;
+    $('cmapPrintMap').onclick=function(){printMap('print');};
+    $('cmapPdfMap').onclick=function(){printMap('pdf');};
     $('cmapActF').onclick=function(){S.onlyAct=!S.onlyAct;lsSet('cmap_only_active',S.onlyAct?'1':'0');if(S.onlyAct&&$('cmapSt').value!=='late')$('cmapSt').value='active';render();if(S.onlyAct)fitAll();toast('info',S.onlyAct?'تصفية مفعّلة':'تم إلغاء التصفية',S.onlyAct?'تُعرض فقط الأقسام التي عليها طلبات نشطة':'تُعرض جميع الأقسام المثبتة');};
     $('cmapFull').onclick=function(){setFull(!$('cmapBox').classList.contains('cmap-full'));};
     $('cmapQ').oninput=render;$('cmapSt').onchange=render;$('cmapPer').onchange=render;
@@ -50262,7 +50264,8 @@ html[data-nvx-custom-colors="true"] .nvx-gauge h5 { color:color-mix(in oklab,var
 
   /* ---------- طباعة الخريطة (نسخة مستقلة خارج الشاشة، لا تغيّر الخريطة الحالية) ---------- */
   var PM_W=1069,PM_H=590;
-  function printMap(){
+  function printMap(mode){
+    mode=mode==='pdf'?'pdf':'print';
     if(!S.map||!window.L){toast('warning','الخريطة غير جاهزة','انتظر تحميل الخريطة ثم أعد المحاولة');return;}
     var keys=Object.keys(S.markers);
     if(!keys.length){toast('info','لا توجد دبابيس','لا توجد أقسام ظاهرة على الخريطة للطباعة حسب الفلاتر الحالية');return;}
@@ -50276,7 +50279,7 @@ html[data-nvx-custom-colors="true"] .nvx-gauge h5 { color:color-mix(in oklab,var
     var pm=L.map(box,{zoomControl:false,attributionControl:false,fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false,inertia:false,zoomSnap:0.25});
     var base=null;Object.keys(S.layers).forEach(function(n){if(S.map.hasLayer(S.layers[n]))base=n;});
     var srcL=S.layers[base||Object.keys(S.layers)[0]];
-    var tl=L.tileLayer(srcL._url,{maxZoom:19,subdomains:srcL.options.subdomains});
+    var tl=L.tileLayer(srcL._url,{maxZoom:19,subdomains:srcL.options.subdomains,crossOrigin:'anonymous'});
     var bounds=[],items=[];
     keys.forEach(function(k){var m=S.markers[k],ll=m.getLatLng();bounds.push([ll.lat,ll.lng]);
       var mk=L.marker(ll,{icon:m.options.icon,interactive:false,keyboard:false}).addTo(pm);mk.setZIndexOffset(m.options.zIndexOffset||0);items.push(k);});
@@ -50292,14 +50295,14 @@ html[data-nvx-custom-colors="true"] .nvx-gauge h5 { color:color-mix(in oklab,var
         var html=box.innerHTML;
         var cv=box.querySelectorAll('canvas'),imgs=[];
         Array.prototype.forEach.call(cv,function(c){try{imgs.push('<img src="'+c.toDataURL()+'" style="'+(c.getAttribute('style')||'')+';position:absolute;width:'+c.style.width+';height:'+c.style.height+'">');}catch(e){imgs.push('');}});
-        writePrint(w,html,imgs,base);
+        writePrint(w,html,imgs,base,mode);
       }catch(e){console.warn('print map failed',e);try{w.close();}catch(_){}toast('error','تعذر تجهيز الطباعة','حدث خطأ أثناء تجهيز الخريطة');}
       setTimeout(function(){try{pm.remove();}catch(e){}box.remove();},500);
     }
     tl.on('load',function(){setTimeout(finish,400);});
     setTimeout(finish,8000);
   }
-  function writePrint(w,html,imgs,base){
+  function writePrint(w,html,imgs,base,mode){
     var stT=$('cmapSt')?$('cmapSt').options[$('cmapSt').selectedIndex].text:'',perT=$('cmapPer')?$('cmapPer').options[$('cmapPer').selectedIndex].text:'';
     var act=S.reqs.filter(isActive),late=act.filter(isLate),shown=Object.keys(S.markers).length;
     var flt=[stT,perT];if(S.onlyAct)flt.push('الأقسام النشطة فقط');if(S.rp.on)flt.push('التشغيل الزمني: '+fmtD(S.rp.t));if(S.heat)flt.push('مع الخريطة الحرارية');
@@ -50317,55 +50320,147 @@ html[data-nvx-custom-colors="true"] .nvx-gauge h5 { color:color-mix(in oklab,var
       '.cmap-marker .cmap-rng{position:absolute;left:-8px;top:-8px;width:calc(100% + 16px);height:calc(100% + 16px);border-radius:50%;z-index:-1;-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%)}'+
       '.cmap-marker .odb{position:absolute;top:-9px;left:-9px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#7f1d1d;color:#fff;font-size:10px;font-weight:900;display:grid;place-items:center;border:2px solid #fff}'+
       '.cmap-marker .cntb{display:none}'+
-      '.cmap-marker .lbl{position:absolute;left:0;top:0;white-space:nowrap;background:#fff;color:#0f172a;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:5px;border:1px solid #334155;box-shadow:0 1px 3px rgba(0,0,0,.25);line-height:1.5;z-index:5}'+
+      ':root{--ls:1}'+
+      '.cmap-marker .lbl{position:absolute;left:0;top:0;white-space:nowrap;background:#fff;color:#0f172a;font-size:calc(10.5px * var(--ls));font-weight:800;padding:calc(1px * var(--ls)) calc(6px * var(--ls));border-radius:5px;border:1px solid #334155;box-shadow:0 1px 3px rgba(0,0,0,.25);line-height:1.5;z-index:5;transform:none!important;margin:0!important}'+
+      '.cmap-marker .lbl.wr{white-space:normal;width:max-content;max-width:calc(118px * var(--ls));text-align:center;line-height:1.25}'+
       '.cmap-marker .nb{position:absolute;bottom:-7px;right:-7px;min-width:17px;height:17px;border-radius:99px;background:#1e293b;color:#fff;font-size:9.5px;font-weight:800;display:grid;place-items:center;border:1.5px solid #fff;z-index:6}'+
       '.ft{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin-top:6px;font-size:10.5px;color:#334155}'+
       '.lg{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.lg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-left:4px;vertical-align:-1px;border:1px solid #fff;box-shadow:0 0 0 1px #cbd5e1}'+
       '.nl{columns:4;column-gap:14px;font-size:10px;margin-top:5px;border-top:1px dashed #cbd5e1;padding-top:4px}.nl div{break-inside:avoid}.nl b{display:inline-block;min-width:16px;height:16px;border-radius:99px;background:#1e293b;color:#fff;text-align:center;font-size:9px;line-height:16px;margin-left:4px}'+
       '.src{color:#94a3b8;font-size:9.5px;white-space:nowrap}'+
-      '.tb{position:fixed;top:10px;left:10px;display:flex;gap:6px;z-index:9}.tb button{font:inherit;padding:7px 14px;border-radius:8px;border:1px solid #4f46e5;background:#4f46e5;color:#fff;cursor:pointer}.tb button.s{background:#fff;color:#4f46e5}'+
+      '.tb{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:6px;z-index:9;align-items:center;flex-wrap:wrap}.tb button,.tb select{font:inherit;font-size:13px;padding:7px 14px;border-radius:8px;border:1px solid #4f46e5;background:#4f46e5;color:#fff;cursor:pointer}.tb button.s,.tb select{background:#fff;color:#4f46e5}.tb button:disabled{opacity:.6;cursor:wait}.tb label{font-size:13px;color:#334155;display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:2px 2px 2px 10px}.tb label select{border:0;padding:5px 8px}.tb .st{font-size:12px;color:#64748b;background:#fff;border-radius:8px;padding:6px 10px;border:1px solid #e2e8f0}'+
+      'body.cap #pg{box-shadow:none;border-radius:0}'+
       '@media screen{body{padding:56px 0 24px;background:#f1f5f9}#pg{background:#fff;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.12);border-radius:8px;width:'+(PM_W+28)+'px}}'+
       '@media print{.tb{display:none}#pg{padding:0}}';
-    var body='<div class="tb"><button onclick="window.print()">🖨️ طباعة</button><button class="s" onclick="window.close()">إغلاق</button></div>'+
+    var body='<div class="tb"><button id="bPr" onclick="window.print()">🖨️ طباعة</button><button id="bPdf">📄 تصدير PDF</button>'+
+      '<label>حجم أسماء الأقسام<select id="lsSel"><option value="1">عادي</option><option value="1.25">كبير</option><option value="1.5">كبير جداً</option><option value="1.8">ضخم</option></select></label>'+
+      '<span class="st" id="lsSt"></span><button class="s" onclick="window.close()" style="margin-right:auto">إغلاق</button></div>'+
       '<div id="pg"><div class="hd"><div><h1>خريطة توزيع طلبات الصيانة على أقسام الجامعة</h1><div class="m">تاريخ الطباعة: '+esc(new Date().toLocaleString('ar-JO'))+' • العرض: '+esc(flt.filter(Boolean).join(' • '))+'</div></div>'+
       '<div class="kp"><div><b>'+act.length+'</b>طلبات نشطة</div><div><b style="color:#b91c1c">'+late.length+'</b>متأخرة (+'+S.ageDays+' يوم)</div><div><b>'+shown+'</b>قسم على الخريطة</div></div></div>'+
       '<div class="mf" id="mf">'+html+imgs.join('')+'</div>'+
       '<div class="ft"><div style="flex:1"><div class="lg"><b>دليل الألوان:</b><span><i style="background:#10b981"></i>لا طلبات</span><span><i style="background:#f59e0b"></i>1 - 2 طلب</span><span><i style="background:#f97316"></i>3 - 5 طلبات</span><span><i style="background:#dc2626"></i>6 فأكثر</span><span><i style="background:#7f1d1d"></i>عدد المتأخرة</span><span>الرقم داخل الدبوس = عدد الطلبات حسب الفلتر</span></div><div class="nl" id="nl" style="display:none"></div></div>'+
       '<div class="src">المصدر: نظام الصيانة • '+(base==='قمر صناعي'?'Esri World Imagery':'© OpenStreetMap')+'</div></div></div>';
-    var script='(function(){'+
-      'var mf=document.getElementById("mf");'+
-      'var cv=mf.querySelectorAll("canvas");for(var i=0;i<cv.length;i++)cv[i].remove();'+
-      'var imgs=[].slice.call(document.images),left=imgs.length;'+
-      'function go(){if(go.d)return;go.d=1;place();fit();setTimeout(function(){window.print();},350);}'+
-      'imgs.forEach(function(im){if(im.complete)left--;else{im.onload=im.onerror=function(){if(--left<=0)go();};}});'+
-      'if(left<=0)setTimeout(go,100);setTimeout(go,5000);'+
-      'function ov(a,b){return !(a.r<=b.l||a.l>=b.r||a.b<=b.t||a.t>=b.b);}'+
-      'function place(){'+
-        'var fr=mf.getBoundingClientRect(),W=fr.width,H=fr.height;'+
-        'var ms=[].slice.call(mf.querySelectorAll(".cmap-marker")).map(function(e){var r=e.getBoundingClientRect();return {e:e,l:e.querySelector(".lbl"),x:r.left-fr.left,y:r.top-fr.top,w:r.width,h:r.height,n:+((e.textContent.match(/^\\d+/)||[0])[0])};});'+
-        'var used=ms.map(function(m){return {l:m.x-3,t:m.y-3,r:m.x+m.w+3,b:m.y+m.h+3};});'+
-        'ms.sort(function(a,b){return b.n-a.n||a.y-b.y;});var num=0,list=[];'+
-        'var svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("width",W);svg.setAttribute("height",H);svg.style.cssText="position:absolute;left:0;top:0;z-index:550;pointer-events:none";mf.appendChild(svg);'+
-        'function cand(m,bw,bh,steps){var cx=m.x+m.w/2,cy=m.y+m.h/2,rx=m.w/2,ry=m.h/2,out=[],D=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]];steps.forEach(function(d){D.forEach(function(v){var x=cx+v[0]*(rx+d+bw/2)-bw/2,y=cy+v[1]*(ry+d+bh/2)-bh/2;out.push([x,y,d]);});});return out;}'+
-        'function free(R){if(R.l<2||R.t<2||R.r>W-2||R.b>H-2)return false;for(var i=0;i<used.length;i++)if(ov(R,used[i]))return false;return true;}'+
-        'function line(m,x,y,bw,bh){var cx=m.x+m.w/2,cy=m.y+m.h/2,tx=Math.max(x,Math.min(cx,x+bw)),ty=Math.max(y,Math.min(cy,y+bh));var dx=tx-cx,dy=ty-cy,dl=Math.sqrt(dx*dx+dy*dy)||1,rr=m.w/2+1;if(dl<=rr+2)return;var ln=document.createElementNS("http://www.w3.org/2000/svg","line");ln.setAttribute("x1",cx+dx/dl*rr);ln.setAttribute("y1",cy+dy/dl*rr);ln.setAttribute("x2",tx);ln.setAttribute("y2",ty);ln.setAttribute("stroke","#334155");ln.setAttribute("stroke-width","1");ln.setAttribute("stroke-opacity",".75");svg.appendChild(ln);}'+
-        'var later=[];'+
-        'ms.forEach(function(m){if(!m.l)return;var lw=m.l.offsetWidth,lh=m.l.offsetHeight,c=cand(m,lw,lh,[3,12,22,34]),ok=null;'+
-          'for(var i=0;i<c.length;i++){var R={l:c[i][0]-1,t:c[i][1]-1,r:c[i][0]+lw+1,b:c[i][1]+lh+1};if(free(R)){ok=c[i];used.push(R);break;}}'+
-          'if(ok){m.l.style.left=(ok[0]-m.x)+"px";m.l.style.top=(ok[1]-m.y)+"px";m.l.style.transform="none";m.l.style.margin="0";if(ok[2]>3)line(m,ok[0],ok[1],lw,lh);}'+
-          'else later.push(m);'+
-        '});'+
-        'later.sort(function(a,b){return a.y-b.y||b.x-a.x;});'+
-        'later.forEach(function(m){num++;list.push([num,m.l.textContent]);m.l.remove();var b=document.createElement("span");b.className="nb";b.textContent=num;m.e.appendChild(b);'+
-          'var bw=b.offsetWidth||17,bh=b.offsetHeight||17,c=cand(m,bw,bh,[-7,-2,3]);for(var i=0;i<c.length;i++){var R={l:c[i][0],t:c[i][1],r:c[i][0]+bw,b:c[i][1]+bh};if(free(R)){used.push(R);b.style.left=(c[i][0]-m.x)+"px";b.style.top=(c[i][1]-m.y)+"px";b.style.right="auto";b.style.bottom="auto";break;}}'+
-        '});'+
-        'if(list.length){var nl=document.getElementById("nl");nl.style.display="block";nl.innerHTML="<div style=\\"column-span:all;font-weight:800;margin-bottom:2px\\">أقسام متقاربة (الرقم الصغير بجانب الدبوس):</div>"+list.map(function(x){return "<div><b>"+x[0]+"</b>"+x[1].replace(/</g,"&lt;")+"</div>";}).join("");}'+
-      '}'+
-      'function fit(){var pg=document.getElementById("pg"),maxH=740,h=pg.scrollHeight;if(h>maxH){var z=maxH/h;pg.style.zoom=z;}}'+
-      '})();';
+    var ls=1;try{ls=+localStorage.getItem('cmap_print_ls')||1;}catch(e){}
+    var fname='خريطة-طلبات-الصيانة-'+new Date().toISOString().slice(0,10)+'.pdf';
+    var script='('+cmapPrintPage.toString()+')('+JSON.stringify({mode:mode,ls:ls,fname:fname})+');';
+
     w.document.open();
     w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>خريطة طلبات الصيانة</title><style>'+css+'</style></head><body>'+body+'<scr'+'ipt>'+script+'</scr'+'ipt></body></html>');
     w.document.close();
+  }
+
+  /* تُنفَّذ داخل نافذة الطباعة فقط (تُنسخ كنص) - توزيع الأسماء وتكبيرها وتصدير PDF */
+  function cmapPrintPage(o){
+    var d=document,mf=d.getElementById('mf'),pg=d.getElementById('pg'),NS='http://www.w3.org/2000/svg';
+    [].slice.call(mf.querySelectorAll('canvas')).forEach(function(c){c.remove();});
+    var orig=mf.innerHTML,LS=+o.ls||1,sel=d.getElementById('lsSel'),st=d.getElementById('lsSt'),bPdf=d.getElementById('bPdf');
+    if(!sel.querySelector('option[value="'+LS+'"]'))LS=1;
+    sel.value=String(LS);
+    sel.onchange=function(){LS=+sel.value;try{(window.opener||window).localStorage.setItem('cmap_print_ls',String(LS));}catch(e){}layout();};
+    bPdf.onclick=function(){exportPdf();};
+    function ov(a,b){return !(a.r<=b.l||a.l>=b.r||a.b<=b.t||a.t>=b.b);}
+    function layout(){
+      pg.style.zoom='';mf.innerHTML=orig;d.documentElement.style.setProperty('--ls',LS);
+      var nl=d.getElementById('nl');nl.style.display='none';nl.innerHTML='';
+      var r=place();fit();
+      st.textContent='الأسماء على الخريطة: '+r.ok+' من '+r.all+(r.num?' • '+r.num+' مرقّمة أسفل الصفحة لتجنب التداخل':' • بدون تداخل');
+    }
+    function place(){
+      var fr=mf.getBoundingClientRect(),W=fr.width,H=fr.height;
+      var ms=[].slice.call(mf.querySelectorAll('.cmap-marker')).map(function(e){var r=e.getBoundingClientRect();return {e:e,l:e.querySelector('.lbl'),x:r.left-fr.left,y:r.top-fr.top,w:r.width,h:r.height,n:+((e.textContent.match(/^\d+/)||[0])[0]),R:null,pos:null,wr:false};});
+      var pins=ms.map(function(m){return {l:m.x-3,t:m.y-3,r:m.x+m.w+3,b:m.y+m.h+3};});
+      var labs=ms.filter(function(m){return m.l;});
+      labs.sort(function(a,b){return b.n-a.n||a.y-b.y;});
+      var ANG=[0,180,270,90,315,225,45,135,337.5,202.5,22.5,157.5,292.5,247.5,67.5,112.5],DST=[2,7,14,22,32,44,58,76];
+      function size(m,wr){m.l.classList.toggle('wr',!!wr);return [m.l.offsetWidth,m.l.offsetHeight];}
+      function cands(m,bw,bh){var cx=m.x+m.w/2,cy=m.y+m.h/2,rx=m.w/2,ry=m.h/2,out=[];
+        DST.forEach(function(dd){ANG.forEach(function(a){var t=a*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
+          var x=cx+c*(rx+dd)+(c>0.3?0:c<-0.3?-bw:-bw/2),y=cy+s*(ry+dd)+(s>0.3?0:s<-0.3?-bh:-bh/2);
+          out.push({x:x,y:y,d:dd,R:{l:x-1,t:y-1,r:x+bw+1,b:y+bh+1}});});});return out;}
+      function inB(R){return R.l>=2&&R.t>=2&&R.r<=W-2&&R.b<=H-2;}
+      function blockers(R,skip){if(!inB(R))return null;for(var i=0;i<pins.length;i++)if(ov(R,pins[i]))return null;
+        var b=[];labs.forEach(function(q){if(q!==skip&&q.R&&ov(R,q.R))b.push(q);});return b;}
+      function tryPlace(m,skip,extra){
+        for(var k=0;k<2;k++){var wr=k===1;if(wr&&m.l.textContent.length<12)continue;var sz=size(m,wr),c=cands(m,sz[0],sz[1]);
+          for(var i=0;i<c.length;i++){var b=blockers(c[i].R,skip);if(b&&!b.length&&!(extra&&ov(c[i].R,extra))){m.R=c[i].R;m.pos=c[i];m.wr=wr;return true;}}}
+        size(m,false);return false;}
+      /* المرحلة 1: توزيع مباشر، مع تقسيم الأسماء الطويلة على سطرين عند الحاجة */
+      var left=labs.filter(function(m){return !tryPlace(m);});
+      /* المرحلة 2: إزاحة اسم واحد معيق إلى مكان آخر لإفساح المجال */
+      left=left.filter(function(m){
+        for(var k=0;k<2;k++){var wr=k===1;var sz=size(m,wr),c=cands(m,sz[0],sz[1]);
+          for(var i=0;i<c.length;i++){var b=blockers(c[i].R);if(!b||b.length!==1)continue;var q=b[0],sv={R:q.R,pos:q.pos,wr:q.wr};q.R=null;
+            if(tryPlace(q,null,c[i].R)){size(m,wr);m.R=c[i].R;m.pos=c[i];m.wr=wr;return false;}
+            q.R=sv.R;q.pos=sv.pos;q.wr=sv.wr;size(q,q.wr);}}
+        size(m,false);return true;});
+      var svg=d.createElementNS(NS,'svg');svg.setAttribute('width',W);svg.setAttribute('height',H);svg.style.cssText='position:absolute;left:0;top:0;z-index:550;pointer-events:none';mf.appendChild(svg);
+      labs.forEach(function(m){if(!m.R)return;var p=m.pos;m.l.classList.toggle('wr',m.wr);m.l.style.left=(p.x-m.x)+'px';m.l.style.top=(p.y-m.y)+'px';
+        if(p.d>5){var cx=m.x+m.w/2,cy=m.y+m.h/2,bw=m.R.r-m.R.l-2,bh=m.R.b-m.R.t-2,tx=Math.max(p.x,Math.min(cx,p.x+bw)),ty=Math.max(p.y,Math.min(cy,p.y+bh)),dx=tx-cx,dy=ty-cy,dl=Math.sqrt(dx*dx+dy*dy)||1,rr=m.w/2+1;
+          if(dl>rr+2){var ln=d.createElementNS(NS,'line');ln.setAttribute('x1',cx+dx/dl*rr);ln.setAttribute('y1',cy+dy/dl*rr);ln.setAttribute('x2',tx);ln.setAttribute('y2',ty);ln.setAttribute('stroke','#334155');ln.setAttribute('stroke-width','1');ln.setAttribute('stroke-opacity','.75');svg.appendChild(ln);}}});
+      /* المرحلة 3: ما تبقى يُرقَّم ويُدرج أسفل الخريطة */
+      var used=pins.concat(labs.filter(function(m){return m.R;}).map(function(m){return m.R;})),list=[],num=0;
+      left.sort(function(a,b){return a.y-b.y||b.x-a.x;});
+      left.forEach(function(m){num++;list.push([num,m.l.textContent]);m.l.remove();var b=d.createElement('span');b.className='nb';b.textContent=num;m.e.appendChild(b);
+        var bw=b.offsetWidth||17,bh=b.offsetHeight||17,cx=m.x+m.w/2,cy=m.y+m.h/2;
+        for(var dd=-7;dd<=6;dd+=3){for(var a=0;a<8;a++){var t=a*Math.PI/4,x=cx+Math.cos(t)*(m.w/2+dd+bw/2)-bw/2,y=cy+Math.sin(t)*(m.h/2+dd+bh/2)-bh/2,R={l:x,t:y,r:x+bw,b:y+bh},ok=inB(R);
+          for(var i=0;ok&&i<used.length;i++)if(i>=pins.length&&ov(R,used[i]))ok=false;
+          if(ok){used.push(R);b.style.left=(x-m.x)+'px';b.style.top=(y-m.y)+'px';b.style.right='auto';b.style.bottom='auto';dd=99;break;}}}});
+      if(list.length){var nl=d.getElementById('nl');nl.style.display='block';nl.innerHTML='<div style="column-span:all;font-weight:800;margin-bottom:2px">أقسام متقاربة (الرقم الصغير بجانب الدبوس):</div>'+list.map(function(x){return '<div><b>'+x[0]+'</b>'+x[1].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>';}).join('');}
+      return {all:labs.length,ok:labs.length-left.length,num:left.length};
+    }
+    function fit(){var maxH=740,h=pg.scrollHeight;pg.style.zoom=h>maxH?(maxH/h):'';}
+    var libQ=null;
+    function libs(cb){
+      function ok(){return window.html2canvas&&window.jspdf&&window.jspdf.jsPDF;}
+      if(!ok()){try{var op=window.opener;if(op&&op.html2canvas&&op.jspdf&&op.jspdf.jsPDF){window.html2canvas=op.html2canvas;window.jspdf=op.jspdf;}}catch(e){}}
+      if(ok())return cb();
+      if(!libQ){setTimeout(function(){if(libQ){k=99;fin();}},10000);libQ=[];var U=['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'],k=0;
+        var fin=function(){if(!ok()){try{var op=window.opener;if(op&&op.html2canvas&&op.jspdf){window.html2canvas=window.html2canvas||op.html2canvas;window.jspdf=window.jspdf||op.jspdf;}}catch(e){}}var q=libQ;libQ=null;q.forEach(function(f){f();});};
+        var next=function(){if(!libQ)return;if(k>=U.length)return fin();var sc=d.createElement('script');sc.src=U[k++];sc.onload=next;sc.onerror=next;d.head.appendChild(sc);};
+        next();}
+      libQ.push(cb);
+    }
+    libs(function(){});
+    function exportPdf(){libs(doPdf);}
+    function waitImgs(list){return Promise.all(list.map(function(im){return new Promise(function(res){if(im.complete&&im.naturalWidth)return res();var t=setTimeout(res,6000);im.addEventListener('load',function(){clearTimeout(t);res();});im.addEventListener('error',function(){clearTimeout(t);res();});});}));}
+    var DC={};
+    function snapshot(){
+      /* لقطة بمحرك المتصفح نفسه (SVG foreignObject) للحفاظ على الكتابة العربية والدبابيس كما تظهر تماماً */
+      var ims=[].slice.call(mf.querySelectorAll('img'));
+      return waitImgs(ims).then(function(){
+        return Promise.all(ims.map(function(im){var u=im.src;if(!u||u.indexOf('data:')===0)return 0;
+          if(DC[u]){im.src=DC[u];return 0;}
+          if(im.naturalWidth){try{var c=d.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);DC[u]=c.toDataURL(im.classList.contains('leaflet-tile')?'image/jpeg':'image/png',0.9);im.src=DC[u];return 0;}catch(e){}}
+          return fetch(u,{mode:'cors'}).then(function(r){return r.blob();}).then(function(bl){return new Promise(function(res){var fr=new FileReader();fr.onload=function(){DC[u]=fr.result;im.src=fr.result;res();};fr.onerror=res;fr.readAsDataURL(bl);});}).catch(function(){});
+        })).then(function(){return waitImgs(ims);});
+      }).then(function(){
+        var W=pg.offsetWidth,H=pg.offsetHeight,cl=pg.cloneNode(true);cl.style.margin='0';[].slice.call(cl.querySelectorAll('img')).forEach(function(i){i.removeAttribute('crossorigin');i.removeAttribute('srcset');});cl.style.zoom='';cl.removeAttribute('id');cl.id='pg';
+        var css=[].slice.call(d.querySelectorAll('style')).map(function(x){return x.textContent;}).join('\n');
+        var wrap=d.createElement('div');wrap.setAttribute('dir','rtl');wrap.setAttribute('style','--ls:'+LS+';width:'+W+'px;height:'+H+'px;background:#fff;color:#0f172a;font-family:Tajawal,"Segoe UI",Tahoma,Arial,sans-serif');
+        var st=d.createElement('style');st.textContent=css;wrap.appendChild(st);wrap.appendChild(cl);
+        var xml=new XMLSerializer().serializeToString(wrap);
+        var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="100%" height="100%">'+xml+'</foreignObject></svg>';
+        return new Promise(function(res,rej){var im=new Image();im.onload=function(){try{var S=2,c=d.createElement('canvas');c.width=W*S;c.height=H*S;var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.scale(S,S);g.drawImage(im,0,0);c.toDataURL('image/jpeg',0.5);res(c);}catch(e){rej(e);}};im.onerror=function(){rej(new Error('svg render failed'));};
+          im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);});
+      });
+    }
+    function doPdf(){
+      if(!(window.jspdf&&window.jspdf.jsPDF)){alert('تعذر تحميل مكتبة PDF (تحقق من الاتصال بالإنترنت). يمكنك استخدام زر الطباعة واختيار "حفظ كـ PDF".');return;}
+      var t=bPdf.textContent;bPdf.disabled=true;bPdf.textContent='⏳ جاري إنشاء PDF...';
+      var z=pg.style.zoom;pg.style.zoom='';d.body.classList.add('cap');window.scrollTo(0,0);
+      function end(){pg.style.zoom=z;d.body.classList.remove('cap');bPdf.disabled=false;bPdf.textContent=t;}
+      snapshot().catch(function(e){console.warn('native snapshot failed, fallback',e);
+        if(!window.html2canvas)throw e;return window.html2canvas(pg,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:-window.scrollY});
+      }).then(function(cv){
+        var pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true}),PW=297,PH=210,M=7,r=Math.min((PW-2*M)/cv.width,(PH-2*M)/cv.height),w=cv.width*r,h=cv.height*r;
+        pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',(PW-w)/2,M,w,h);
+        pdf.setProperties({title:'خريطة توزيع طلبات الصيانة'});pdf.save(o.fname);end();
+      }).catch(function(e){console.warn('pdf export failed',e);end();alert('تعذر إنشاء ملف PDF مباشرة. استخدم زر الطباعة واختر "حفظ كـ PDF".');});
+    }
+    var imgs=[].slice.call(d.images),n=imgs.length,started=false;
+    function go(){if(started)return;started=true;layout();setTimeout(function(){if(o.mode==='pdf')exportPdf();else window.print();},400);}
+    imgs.forEach(function(im){if(im.complete)n--;else im.onload=im.onerror=function(){if(--n<=0)go();};});
+    if(n<=0)setTimeout(go,100);setTimeout(go,5000);
   }
 
   function selectDept(name){
