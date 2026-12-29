@@ -51104,23 +51104,30 @@ html.mxss-on,html.mxss-on body{overflow:hidden!important}
     if(!out.requests&&!out.inventory)throw new Error('fetch failed');
     return out;
   }
+  /* نفس تعريفات لوحة المؤشرات في النظام (updateDashboard):
+     المفتوح = كل ما عدا (مكتمل، ملغي، مكرر) • نسبة الإنجاز = المكتمل ÷ إجمالي الطلبات
+     المتأخر (الحرج) = مفتوح تجاوز 7 أيام • اليوم = أُنشئ خلال آخر 24 ساعة • المنخفض = كمية 1–3 */
+  var ST_LBL={new:'جديد',inprogress:'قيد التنفيذ',pending:'قيد الانتظار',withdrawn:'مسحوب',active:'مشغل',completed:'مكتمل',cancelled:'ملغي',duplicate:'مكرر'};
+  var ST_CLR={new:'#38bdf8',inprogress:'#818cf8',pending:'#fbbf24',withdrawn:'#c084fc',active:'#22d3ee',completed:'#34d399',cancelled:'#94a3b8',duplicate:'#f472b6'};
+  var ST_ORD=['new','inprogress','pending','withdrawn','active','completed','duplicate','cancelled'],CLOSED=['completed','cancelled','duplicate'];
+  function days(v){var x=dt(v);return x?Math.max(0,Math.floor((Date.now()-x.getTime())/86400000)):0;}
   function summarize(d){
-    var rq=d.requests||[],now=new Date(),td=now.toDateString(),m0=new Date(now.getFullYear(),now.getMonth(),1);
-    var c={};rq.forEach(function(r){var s=r.status||'new';c[s]=(c[s]||0)+1;});
-    var OPEN=['new','inprogress','pending','active'],open=OPEN.reduce(function(a,s){return a+(c[s]||0);},0),done=c.completed||0;
-    var closedBase=rq.length-(c.cancelled||0)-(c.duplicate||0);
-    var today=rq.filter(function(r){var x=dt(r.created_at);return x&&x.toDateString()===td;}).length;
-    var doneToday=rq.filter(function(r){var x=dt(r.updated_at);return r.status==='completed'&&x&&x.toDateString()===td;}).length;
-    var late=rq.filter(function(r){var x=dt(r.created_at);return OPEN.indexOf(r.status||'new')>-1&&x&&(now-x)>=3*86400000;}).length;
-    var dm={};rq.forEach(function(r){if(OPEN.indexOf(r.status||'new')<0)return;var k=(r.department||'').trim()||'غير محدد';dm[k]=(dm[k]||0)+1;});
+    var rq=d.requests||[],now=new Date(),m0=new Date(now.getFullYear(),now.getMonth(),1);
+    var c={};rq.forEach(function(r){var s=r.status;c[s]=(c[s]||0)+1;});
+    var openL=rq.filter(function(r){return CLOSED.indexOf(r.status)<0;}),open=openL.length,done=c.completed||0;
+    var today=rq.filter(function(r){return days(r.created_at||r.createdAt)===0;}).length;
+    var month=rq.filter(function(r){var x=dt(r.created_at||r.createdAt);return x&&x.getFullYear()===now.getFullYear()&&x.getMonth()===now.getMonth();}).length;
+    var late=openL.filter(function(r){return days(r.created_at||r.createdAt)>7;}).length;
+    var dm={};openL.forEach(function(r){var k=(r.department||'').trim()||'غير محدد';dm[k]=(dm[k]||0)+1;});
     var top=Object.keys(dm).map(function(k){return [k,dm[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,3);
+    var keys=ST_ORD.concat(Object.keys(c).filter(function(k){return ST_ORD.indexOf(k)<0;}));
+    var st=keys.filter(function(k){return c[k]>0;}).map(function(k){return [k,ST_LBL[k]||k||'غير محدد',ST_CLR[k]||'#94a3b8',c[k]];});
     var inv=d.inventory||[],out=inv.filter(function(i){return (Number(i.qty)||0)===0;}).length,low=inv.filter(function(i){var q=Number(i.qty)||0;return q>0&&q<=3;}).length;
     var am=d.alt_models||[],avail=am.filter(function(m){return m.status==='available';}).length;
     var pr=d.permanent_replacements,prOpen=pr?pr.filter(function(r){return !r.is_done;}).length:null;
-    var cv=d.company_visits,cvM=cv?cv.filter(function(v){var x=dt(v.visit_date||v.created_at);return x&&x>=m0;}).length:null;
-    return {total:rq.length,open:open,done:done,rate:closedBase>0?Math.round(done/closedBase*100):0,today:today,doneToday:doneToday,late:late,
-      st:[['new','جديد','#38bdf8',c.new||0],['inprogress','قيد التنفيذ','#818cf8',c.inprogress||0],['pending','قيد الانتظار','#fbbf24',c.pending||0],['completed','منجز','#34d399',done]],
-      top:top,inv:inv.length,out:out,low:low,altTypes:(d.alt_devices||[]).length,altModels:am.length,avail:avail,prOpen:prOpen,cvM:cvM,hasReq:!!d.requests,hasInv:!!d.inventory};
+    var cv=d.company_visits,cvM=cv?cv.filter(function(v){var x=dt(v.visit_date||v.created_at);return x&&x>=m0&&x.getMonth()===now.getMonth()&&x.getFullYear()===now.getFullYear();}).length:null;
+    return {total:rq.length,open:open,done:done,rate:rq.length?Math.round(done/rq.length*100):0,today:today,month:month,late:late,
+      st:st,top:top,inv:inv.length,out:out,low:low,altTypes:(d.alt_devices||[]).length,altModels:am.length,avail:avail,prOpen:prOpen,cvM:cvM,hasReq:!!d.requests,hasInv:!!d.inventory};
   }
   function mxPanel(root,S,u,role){
     root.classList.add('mxss-wp');
@@ -51146,10 +51153,10 @@ html.mxss-on,html.mxss-on body{overflow:hidden!important}
       var h='<div class="mxsp-sec"><div class="mxsp-st"><i class="fas fa-screwdriver-wrench"></i> طلبات الصيانة</div>'+
         '<div class="mxsp-hero"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="bg"/><circle cx="36" cy="36" r="30" class="fg" stroke-dasharray="'+circ.toFixed(1)+'" stroke-dashoffset="'+off+'" transform="rotate(-90 36 36)"/></svg>'+
         '<div class="mxsp-rt"><b>'+sm.rate+'%</b><span>نسبة الإنجاز</span></div>'+
-        '<div class="mxsp-kp"><div><b>'+nf(sm.total)+'</b><span>الإجمالي</span></div><div class="o"><b>'+nf(sm.open)+'</b><span>نشطة</span></div><div class="g"><b>'+nf(sm.done)+'</b><span>منجزة</span></div></div></div>'+
-        '<div class="mxsp-chips"><span><i class="fas fa-plus"></i> اليوم: <b>'+nf(sm.today)+'</b></span><span class="g"><i class="fas fa-check"></i> أُنجز اليوم: <b>'+nf(sm.doneToday)+'</b></span><span class="'+(sm.late?'r':'')+'"><i class="fas fa-hourglass-half"></i> متأخرة: <b>'+nf(sm.late)+'</b></span></div>'+
+        '<div class="mxsp-kp"><div><b>'+nf(sm.total)+'</b><span>الإجمالي</span></div><div class="o"><b>'+nf(sm.open)+'</b><span>مفتوحة</span></div><div class="g"><b>'+nf(sm.done)+'</b><span>مكتملة</span></div></div></div>'+
+        '<div class="mxsp-chips"><span><i class="fas fa-plus"></i> اليوم: <b>'+nf(sm.today)+'</b></span><span><i class="fas fa-calendar"></i> هذا الشهر: <b>'+nf(sm.month)+'</b></span><span class="'+(sm.late?'r':'')+'"><i class="fas fa-hourglass-half"></i> تجاوزت 7 أيام: <b>'+nf(sm.late)+'</b></span></div>'+
         '<div class="mxsp-bars">'+sm.st.map(function(s){return '<div class="mxsp-bar"><span>'+s[1]+'</span><i><em style="width:'+Math.round(s[3]/mx*100)+'%;background:'+s[2]+'"></em></i><b>'+nf(s[3])+'</b></div>';}).join('')+'</div></div>';
-      if(sm.top.length)h+='<div class="mxsp-sec"><div class="mxsp-st"><i class="fas fa-building"></i> الأقسام الأكثر طلبات نشطة</div>'+sm.top.map(function(t,i){return '<div class="mxsp-top"><span class="n">'+(i+1)+'</span><span class="t">'+esc(t[0])+'</span><b>'+nf(t[1])+'</b></div>';}).join('')+'</div>';
+      if(sm.top.length)h+='<div class="mxsp-sec"><div class="mxsp-st"><i class="fas fa-building"></i> الأقسام الأكثر طلبات مفتوحة</div>'+sm.top.map(function(t,i){return '<div class="mxsp-top"><span class="n">'+(i+1)+'</span><span class="t">'+esc(t[0])+'</span><b>'+nf(t[1])+'</b></div>';}).join('')+'</div>';
       h+='<div class="mxsp-sec"><div class="mxsp-st"><i class="fas fa-boxes-stacked"></i> المخزون والأجهزة</div><div class="mxsp-grid">'+
         '<div><b>'+(sm.hasInv?nf(sm.inv):'—')+'</b><span>أصناف المخزون</span></div>'+
         '<div class="'+(sm.out?'r':'')+'"><b>'+(sm.hasInv?nf(sm.out):'—')+'</b><span>نفدت كميتها</span></div>'+
@@ -51162,9 +51169,9 @@ html.mxss-on,html.mxss-on body{overflow:hidden!important}
       var cmp='<div class="mxsp-cmp"><div class="mxsp-ck">'+
         '<div class="rt"><b>'+sm.rate+'%</b><span>نسبة الإنجاز</span></div>'+
         '<div><b>'+nf(sm.total)+'</b><span>الإجمالي</span></div>'+
-        '<div class="o"><b>'+nf(sm.open)+'</b><span>نشطة</span></div>'+
-        '<div class="g"><b>'+nf(sm.done)+'</b><span>منجزة</span></div>'+
-        '<div class="'+(sm.late?'r':'')+'"><b>'+nf(sm.late)+'</b><span>متأخرة</span></div>'+
+        '<div class="o"><b>'+nf(sm.open)+'</b><span>مفتوحة</span></div>'+
+        '<div class="g"><b>'+nf(sm.done)+'</b><span>مكتملة</span></div>'+
+        '<div class="'+(sm.late?'r':'')+'"><b>'+nf(sm.late)+'</b><span>تجاوزت 7 أيام</span></div>'+
         '<div class="c"><b>'+nf(sm.today)+'</b><span>طلبات اليوم</span></div></div>'+
         '<div class="mxsp-cl">'+(t1?'<span><i class="fas fa-building"></i><em>الأكثر نشاطاً: '+esc(t1[0])+'</em><b>'+nf(t1[1])+'</b></span>':'')+
         (sm.hasInv?'<span class="'+(sm.out?'r':'')+'"><i class="fas fa-boxes-stacked"></i><em>نفد من المخزون</em><b>'+nf(sm.out)+'</b></span>':'')+
